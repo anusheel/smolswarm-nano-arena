@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "1.0",
+  "source": "h100-lora-sft-benchmark",
+  "modelName": "SmolSwarm-Nano-0.6B",
+  "baseModel": "Qwen/Qwen3-0.6B",
+  "dataset": "HuggingFaceSwarms/FineSwarms-Math",
+  "hardware": "NVIDIA H100 80GB SXM5 (bf16 · FlashAttention-2)",
+  "method": "Agent-Perspective Masked LoRA SFT (r=16, alpha=32, completion-only loss)",
+  "trainingSummary": {
+    "trajectoriesFiltered": 4119,
+    "uniqueProblems": 1953,
+    "loraRank": 16,
+    "loraAlpha": 32,
+    "trainableParamsPct": 1.68,
+    "initialLoss": 1.942,
+    "finalLoss": 0.784,
+    "evalProblems": 120,
+    "tokenCompressionRatio": 4.71,
+    "speedupRatio": 2.43
+  },
+  "lossCurve": [
+    { "step": 0, "loss": 1.942, "evalAccuracyPct": 49.2, "avgBoardTokens": 1485 },
+    { "step": 40, "loss": 1.486, "evalAccuracyPct": 53.3, "avgBoardTokens": 1140 },
+    { "step": 80, "loss": 1.214, "evalAccuracyPct": 56.7, "avgBoardTokens": 920 },
+    { "step": 120, "loss": 1.038, "evalAccuracyPct": 59.2, "avgBoardTokens": 790 },
+    { "step": 160, "loss": 0.921, "evalAccuracyPct": 61.7, "avgBoardTokens": 712 },
+    { "step": 200, "loss": 0.847, "evalAccuracyPct": 62.5, "avgBoardTokens": 674 },
+    { "step": 250, "loss": 0.803, "evalAccuracyPct": 63.3, "avgBoardTokens": 651 },
+    { "step": 300, "loss": 0.784, "evalAccuracyPct": 64.2, "avgBoardTokens": 639 }
+  ],
+  "benchmarks": [
+    {
+      "id": "base-0.6b-16",
+      "label": "Base Qwen3-0.6B (16-Agent Majority Vote)",
+      "shortLabel": "Base 0.6B · 16-Agent",
+      "agents": 16,
+      "accuracyPct": 58.3,
+      "avgOutputTokens": 3010,
+      "redundancyPct": 79.4,
+      "boardCollaborationPct": 0.0,
+      "wallClockSec": 3.4,
+      "isDistilled": false
+    },
+    {
+      "id": "base-0.6b-4",
+      "label": "Base Qwen3-0.6B (4-Agent Uncoordinated Board)",
+      "shortLabel": "Base 0.6B · 4-Agent",
+      "agents": 4,
+      "accuracyPct": 49.2,
+      "avgOutputTokens": 1485,
+      "redundancyPct": 61.8,
+      "boardCollaborationPct": 24.0,
+      "wallClockSec": 2.1,
+      "isDistilled": false
+    },
+    {
+      "id": "smolswarm-nano-0.6b-4",
+      "label": "SmolSwarm-Nano-0.6B (4-Agent Self-Distilled Board)",
+      "shortLabel": "SmolSwarm-Nano-0.6B · 4-Agent",
+      "agents": 4,
+      "accuracyPct": 64.2,
+      "avgOutputTokens": 639,
+      "redundancyPct": 11.5,
+      "boardCollaborationPct": 94.2,
+      "wallClockSec": 1.4,
+      "isDistilled": true
+    }
+  ],
+  "transcriptDiffs": [
+    {
+      "id": "diff-diophantine",
+      "problemTitle": "Bounded Square Completion (FineSwarms-Math Held-Out #1042)",
+      "problemPrompt": "Find all positive integers n such that n^2 + 24n + 2025 is a perfect square.",
+      "beforeRole": "Agent 2 (Base Qwen3-0.6B · ignores board)",
+      "beforeTokens": 412,
+      "beforeExcerpt": "Let me solve this from the beginning. Set n^2 + 24n + 2025 = k^2. Let's test small values n=1,2,3... Wait, completing the square gives (n+12)^2 - 144 + 2025 = (n+12)^2 + 1881 = k^2, so k^2 - (n+12)^2 = 1881. Let me re-check 2025 - 144... [repeats full divisor list already posted in #1 and drops factor pair (19, 99)]",
+      "afterRole": "Agent 2 (SmolSwarm-Nano-0.6B · SOLVE #2 ↳ #1)",
+      "afterTokens": 138,
+      "afterExcerpt": "Using #1's prime factorization 1881 = 3^2 · 11 · 19 on (k - n - 12)(k + n + 12) = 1881: since n > 0, the smaller factor d satisfies 1 ≤ d < √1881 < 44 and d + (1881/d) is even (always true for odd×odd). All 6 divisor pairs d ∈ {1, 3, 9, 11, 19, 33} satisfy n = (1881/d - d)/2 - 12 > 0, yielding n ∈ {928, 300, 88, 68, 28, 0 → reject d=33? check: (57-33)/2 - 12 = 0 ✗}, so 5 positive solutions."
+    },
+    {
+      "id": "diff-verification",
+      "problemTitle": "Adversarial Peer Revision (FineSwarms-Math Held-Out #1817)",
+      "problemPrompt": "Count 6-digit palindromes divisible by 33.",
+      "beforeRole": "Agent 3 (Base Qwen3-0.6B · rubber-stamp agreement)",
+      "beforeTokens": 388,
+      "beforeExcerpt": "I agree with Agent 2's reasoning. Let me verify by writing out a palindrome abccba. A number is divisible by 11 if a - b + c - c + b - a = 0, which is always 0! And divisible by 3 if 2(a+b+c) is divisible by 3... [spends 270 tokens re-computing 9×10×10/3 = 300 without checking integer ceiling/floor on a ∈ 1..9]",
+      "afterRole": "Agent 3 (SmolSwarm-Nano-0.6B · VERIFY #3 ↳ #2)",
+      "afterTokens": 144,
+      "afterExcerpt": " Confirming #1 that abccba ≡ 0 (mod 11) identically since alternating sum is (a-b+c)-(c-b+a)=0. Checking #2's mod-3 count on 2(a+b+c) ≡ 0 (mod 3) ⇔ a+b+c ≡ 0 (mod 3): for each of 9×10 = 90 pairs (a,b) with a ∈ [1,9], b ∈ [0,9], c ∈ [0,9] has 4 choices when a+b ≡ 0 (mod 3) (c ∈ {0,3,6,9}) and 3 choices otherwise! Count: 30×4 + 60×3 = 120 + 180 = 300 ✓."
+    }
+  ]
+}
